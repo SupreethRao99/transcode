@@ -75,3 +75,83 @@ def test_run_in_docker_returns_stdout_stderr(mock_run):
     )
     assert stdout == "hello output"
     assert stderr == "a warning"
+
+
+# --- lint ---
+
+@patch("transcode.tools.subprocess.run")
+def test_lint_go_success(mock_run):
+    mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
+    result = tools.lint("package main\nfunc main() {}", "go")
+    assert "ok" in result.lower() or result == "" or "no issues" in result.lower()
+
+
+@patch("transcode.tools.subprocess.run")
+def test_lint_go_failure_returns_stderr(mock_run):
+    mock_run.return_value = MagicMock(returncode=1, stdout="", stderr="./main.go:3:2: undefined: foo")
+    result = tools.lint("bad code", "go")
+    assert "undefined: foo" in result
+
+
+@patch("transcode.tools.subprocess.run")
+def test_lint_rust_success(mock_run):
+    mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
+    result = tools.lint('fn main() { println!("hi"); }', "rust")
+    assert "ok" in result.lower() or result == "" or "no issues" in result.lower()
+
+
+# --- typecheck ---
+
+@patch("transcode.tools.subprocess.run")
+def test_typecheck_go(mock_run):
+    mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
+    result = tools.typecheck("package main\nfunc main() {}", "go")
+    assert isinstance(result, str)
+
+
+@patch("transcode.tools.subprocess.run")
+def test_typecheck_rust(mock_run):
+    mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
+    result = tools.typecheck('fn main() {}', "rust")
+    assert isinstance(result, str)
+
+
+# --- compile_code ---
+
+@patch("transcode.tools.subprocess.run")
+def test_compile_code_go_success(mock_run):
+    mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
+    result = tools.compile_code("package main\nfunc main() {}", "go")
+    assert "success" in result.lower() or result == "" or "compiled" in result.lower()
+
+
+@patch("transcode.tools.subprocess.run")
+def test_compile_code_go_failure(mock_run):
+    mock_run.return_value = MagicMock(returncode=1, stdout="", stderr="syntax error")
+    result = tools.compile_code("bad go code", "go")
+    assert "syntax error" in result
+
+
+# --- run_code ---
+
+@patch("transcode.tools.subprocess.run")
+def test_run_code_returns_stdout(mock_run):
+    mock_run.return_value = MagicMock(returncode=0, stdout="1 1 2 3 5\n", stderr="")
+    result = tools.run_code("package main\nfunc main() {}", "go")
+    assert "1 1 2 3 5" in result
+
+
+@patch("transcode.tools.subprocess.run")
+def test_run_code_failure_includes_stderr(mock_run):
+    mock_run.return_value = MagicMock(returncode=1, stdout="", stderr="panic: index out of range")
+    result = tools.run_code("bad code", "go")
+    assert "panic" in result
+
+
+# --- tool registry ---
+
+def test_tool_registry_has_all_tools():
+    registry = tools.TOOL_REGISTRY
+    for name in ["read_file", "write_file", "lint", "typecheck", "compile_code", "run_code"]:
+        assert name in registry
+        assert callable(registry[name])

@@ -89,3 +89,71 @@ def _scaffold_rust(tmpdir: str, code: str) -> None:
     (base / "Cargo.toml").write_text(
         f'[package]\nname = "transcode_tmp"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]{tokio_dep}\n'
     )
+
+
+def _tool_result(stdout: str, stderr: str, success_msg: str = "OK — no issues") -> str:
+    """Format Docker output into a clean result string."""
+    output = (stdout + "\n" + stderr).strip()
+    if not output:
+        return success_msg
+    return output
+
+
+def lint(code: str, language: str) -> str:
+    """Run linter on code. Go: go vet. Rust: cargo clippy."""
+    if language == "go":
+        stdout, stderr = _run_in_docker(language, code, ["go", "vet", "./..."])
+    elif language == "rust":
+        stdout, stderr = _run_in_docker(
+            language, code,
+            ["cargo", "clippy", "--", "-D", "warnings"]
+        )
+    else:
+        return f"Unsupported language for lint: {language}"
+    return _tool_result(stdout, stderr)
+
+
+def typecheck(code: str, language: str) -> str:
+    """Run type checker on code. Go: go vet. Rust: cargo check."""
+    if language == "go":
+        stdout, stderr = _run_in_docker(language, code, ["go", "vet", "./..."])
+    elif language == "rust":
+        stdout, stderr = _run_in_docker(language, code, ["cargo", "check"])
+    else:
+        return f"Unsupported language for typecheck: {language}"
+    return _tool_result(stdout, stderr)
+
+
+def compile_code(code: str, language: str) -> str:
+    """Compile code. Go: go build. Rust: cargo build."""
+    if language == "go":
+        stdout, stderr = _run_in_docker(language, code, ["go", "build", "./..."])
+    elif language == "rust":
+        stdout, stderr = _run_in_docker(language, code, ["cargo", "build"])
+    else:
+        return f"Unsupported language for compile: {language}"
+    if not (stdout + stderr).strip():
+        return "Compilation successful"
+    return _tool_result(stdout, stderr)
+
+
+def run_code(code: str, language: str) -> str:
+    """Run compiled code. Go: go run. Rust: cargo run."""
+    if language == "go":
+        stdout, stderr = _run_in_docker(language, code, ["go", "run", "main.go"])
+    elif language == "rust":
+        stdout, stderr = _run_in_docker(language, code, ["cargo", "run"])
+    else:
+        return f"Unsupported language for run: {language}"
+    output = (stdout + "\n" + stderr).strip()
+    return output if output else "(no output)"
+
+
+TOOL_REGISTRY: dict[str, callable] = {
+    "read_file": read_file,
+    "write_file": write_file,
+    "lint": lint,
+    "typecheck": typecheck,
+    "compile_code": compile_code,
+    "run_code": run_code,
+}
