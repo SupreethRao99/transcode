@@ -1,5 +1,6 @@
 import subprocess
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 # Docker images per language
@@ -99,6 +100,11 @@ def _tool_result(stdout: str, stderr: str, success_msg: str = "OK — no issues"
     return output
 
 
+def _unsupported_error(operation: str, language: str) -> str:
+    """Return error message for unsupported language."""
+    return f"Unsupported language '{language}' for {operation}. Supported: {', '.join(_IMAGES.keys())}"
+
+
 def lint(code: str, language: str) -> str:
     """Run linter on code. Go: go vet. Rust: cargo clippy."""
     if language == "go":
@@ -109,7 +115,7 @@ def lint(code: str, language: str) -> str:
             ["cargo", "clippy", "--", "-D", "warnings"]
         )
     else:
-        return f"Unsupported language for lint: {language}"
+        return _unsupported_error("lint", language)
     return _tool_result(stdout, stderr)
 
 
@@ -120,7 +126,7 @@ def typecheck(code: str, language: str) -> str:
     elif language == "rust":
         stdout, stderr = _run_in_docker(language, code, ["cargo", "check"])
     else:
-        return f"Unsupported language for typecheck: {language}"
+        return _unsupported_error("typecheck", language)
     return _tool_result(stdout, stderr)
 
 
@@ -131,7 +137,7 @@ def compile_code(code: str, language: str) -> str:
     elif language == "rust":
         stdout, stderr = _run_in_docker(language, code, ["cargo", "build"])
     else:
-        return f"Unsupported language for compile: {language}"
+        return _unsupported_error("compile", language)
     if not (stdout + stderr).strip():
         return "Compilation successful"
     return _tool_result(stdout, stderr)
@@ -144,12 +150,11 @@ def run_code(code: str, language: str) -> str:
     elif language == "rust":
         stdout, stderr = _run_in_docker(language, code, ["cargo", "run"])
     else:
-        return f"Unsupported language for run: {language}"
-    output = (stdout + "\n" + stderr).strip()
-    return output if output else "(no output)"
+        return _unsupported_error("run", language)
+    return _tool_result(stdout, stderr, success_msg="(program completed)")
 
 
-TOOL_REGISTRY: dict[str, callable] = {
+TOOL_REGISTRY: dict[str, Callable] = {
     "read_file": read_file,
     "write_file": write_file,
     "lint": lint,
