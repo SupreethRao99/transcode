@@ -1,4 +1,3 @@
-import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -40,6 +39,9 @@ def _run_in_docker(language: str, code: str, command: list[str]) -> tuple[str, s
 
     Returns (stdout, stderr).
     """
+    if language not in _IMAGES:
+        return "", f"Error: unsupported language '{language}'. Supported: {', '.join(_IMAGES.keys())}"
+
     image = _IMAGES[language]
 
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -48,19 +50,22 @@ def _run_in_docker(language: str, code: str, command: list[str]) -> tuple[str, s
         elif language == "rust":
             _scaffold_rust(tmpdir, code)
 
-        result = subprocess.run(
-            [
-                "docker", "run", "--rm",
-                "--network", "none",       # no network access for safety
-                "-v", f"{tmpdir}:/work",
-                "-w", "/work",
-                image,
-            ] + command,
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
-        return result.stdout, result.stderr
+        try:
+            result = subprocess.run(
+                [
+                    "docker", "run", "--rm",
+                    "--network", "none",       # no network access for safety
+                    "-v", f"{tmpdir}:/work",
+                    "-w", "/work",
+                    image,
+                ] + command,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            return result.stdout, result.stderr
+        except subprocess.TimeoutExpired:
+            return "", "Error: Docker command timed out after 60 seconds"
 
 
 def _scaffold_go(tmpdir: str, code: str) -> None:
