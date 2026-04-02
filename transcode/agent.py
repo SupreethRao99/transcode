@@ -118,7 +118,7 @@ class TranscodeAgent:
 
         while True:
             stream_kwargs: dict = {
-                "model": "gpt-4o",
+                "model": "gpt-5.4-nano",
                 "input": input_messages,
                 "tools": TOOL_DEFINITIONS,
             }
