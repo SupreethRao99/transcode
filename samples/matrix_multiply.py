@@ -33,8 +33,55 @@ def _multiply_row(args: tuple[int, np.ndarray, np.ndarray]) -> tuple[int, np.nda
 
 
 def main() -> None:
-    """Placeholder for main logic."""
-    print("Matrix multiplication sample")
+	"""Generate random matrices and multiply them in parallel."""
+	# Configuration
+	matrix_size = 1000
+	num_processes = multiprocessing.cpu_count()
+
+	# Generate random matrices
+	print(f"Matrix size: {matrix_size}x{matrix_size}")
+	print(f"Processes: {num_processes}")
+	matrix_a = np.random.rand(matrix_size, matrix_size).astype(np.float32)
+	matrix_b = np.random.rand(matrix_size, matrix_size).astype(np.float32)
+	matrix_b_t = matrix_b.T
+
+	# Serial multiplication for timing comparison
+	print("\n--- Serial Multiplication ---")
+	start = time.time()
+	result_serial = matrix_a @ matrix_b
+	serial_time = time.time() - start
+	print(f"Time taken: {serial_time:.4f}s")
+
+	# Parallel multiplication using multiprocessing.Pool
+	print("\n--- Parallel Multiplication (Pool) ---")
+	start = time.time()
+
+	# Prepare work: one task per row of A
+	work = [
+		(row_idx, matrix_a[row_idx], matrix_b_t)
+		for row_idx in range(matrix_size)
+	]
+
+	# Use Pool to parallelize row computation
+	with multiprocessing.Pool(processes=num_processes) as pool:
+		row_results = pool.map(_multiply_row, work)
+
+	# Assemble result matrix from (row_idx, row_data) pairs
+	row_results.sort(key=lambda x: x[0])  # Ensure correct order
+	result_parallel = np.array([row for _, row in row_results], dtype=np.float32)
+
+	parallel_time = time.time() - start
+	print(f"Time taken: {parallel_time:.4f}s")
+	print(f"Speedup: {serial_time / parallel_time:.2f}x")
+
+	# Verification: compare results
+	print("\n--- Verification ---")
+	max_diff = np.max(np.abs(result_serial - result_parallel))
+	tolerance = 1e-5
+	matches = max_diff < tolerance
+	status = "PASS" if matches else "FAIL"
+	print(f"Verification: {status}")
+	print(f"Max difference: {max_diff:.2e} (tolerance: {tolerance:.2e})")
 
 
 if __name__ == "__main__":
