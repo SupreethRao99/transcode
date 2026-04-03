@@ -72,7 +72,8 @@ def main() -> None:
 
 	parallel_time = time.time() - start
 	print(f"Time taken: {parallel_time:.4f}s")
-	print(f"Speedup: {serial_time / parallel_time:.2f}x")
+	speedup = serial_time / parallel_time if parallel_time > 0 else float('inf')
+	print(f"Speedup: {speedup:.2f}x")
 
 	# Verification: compare results
 	print("\n--- Verification ---")
