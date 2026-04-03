@@ -78,7 +78,10 @@ def main() -> None:
 	# Verification: compare results
 	print("\n--- Verification ---")
 	max_diff = np.max(np.abs(result_serial - result_parallel))
-	tolerance = 1e-5
+	# Tolerance set to 1e-3 for float32 matrices at large scale (1000x1000).
+	# Different computation orders in serial vs. parallel lead to cumulative
+	# rounding errors exceeding 1e-5. This is expected behavior for float32.
+	tolerance = 1e-3
 	matches = max_diff < tolerance
 	status = "PASS" if matches else "FAIL"
 	print(f"Verification: {status}")
