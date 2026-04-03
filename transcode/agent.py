@@ -26,7 +26,10 @@ TOOL_DEFINITIONS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "path": {"type": "string", "description": "Relative or absolute path to the file"},
+                "path": {
+                    "type": "string",
+                    "description": "Relative or absolute path to the file",
+                },
             },
             "required": ["path"],
         },
@@ -38,8 +41,14 @@ TOOL_DEFINITIONS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "path": {"type": "string", "description": "Output file path (e.g. samples/fibonacci.go)"},
-                "content": {"type": "string", "description": "Full file content to write"},
+                "path": {
+                    "type": "string",
+                    "description": "Output file path (e.g. samples/fibonacci.go)",
+                },
+                "content": {
+                    "type": "string",
+                    "description": "Full file content to write",
+                },
             },
             "required": ["path", "content"],
         },
@@ -64,7 +73,10 @@ TOOL_DEFINITIONS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "code": {"type": "string", "description": "Full source code to type-check"},
+                "code": {
+                    "type": "string",
+                    "description": "Full source code to type-check",
+                },
                 "language": {"type": "string", "enum": ["go", "rust"]},
             },
             "required": ["code", "language"],
@@ -77,7 +89,10 @@ TOOL_DEFINITIONS = [
         "parameters": {
             "type": "object",
             "properties": {
-                "code": {"type": "string", "description": "Full source code to compile"},
+                "code": {
+                    "type": "string",
+                    "description": "Full source code to compile",
+                },
                 "language": {"type": "string", "enum": ["go", "rust"]},
             },
             "required": ["code", "language"],
@@ -153,11 +168,13 @@ class TranscodeAgent:
                 language = args.get("language")
                 display.print_tool_result(result, language=language)
 
-                tool_outputs.append({
-                    "type": "function_call_output",
-                    "call_id": tc.call_id,
-                    "output": result,
-                })
+                tool_outputs.append(
+                    {
+                        "type": "function_call_output",
+                        "call_id": tc.call_id,
+                        "output": result,
+                    }
+                )
 
             input_messages = tool_outputs
 

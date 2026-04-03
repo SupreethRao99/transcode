@@ -1,7 +1,7 @@
+from rich import box
 from rich.console import Console
 from rich.panel import Panel
 from rich.syntax import Syntax
-from rich import box
 
 console = Console()
 
@@ -28,7 +28,9 @@ def print_tool_call(name: str, args: dict) -> None:
         for k, v in args.items()
         if k != "code"  # don't print full code in the badge
     )
-    console.print(f"\n[bold yellow]→[/bold yellow] [bold cyan]{name}[/bold cyan]({args_display})")
+    console.print(
+        f"\n[bold yellow]→[/bold yellow] [bold cyan]{name}[/bold cyan]({args_display})"
+    )
 
 
 def print_tool_result(output: str, language: str | None = None) -> None:
@@ -40,7 +42,9 @@ def print_tool_result(output: str, language: str | None = None) -> None:
             return
         except Exception:
             pass
-    console.print(Panel(truncated or "[dim](no output)[/dim]", border_style="dim", padding=(0, 1)))
+    console.print(
+        Panel(truncated or "[dim](no output)[/dim]", border_style="dim", padding=(0, 1))
+    )
 
 
 def print_final_code(code: str, language: str, filepath: str) -> None:
@@ -56,7 +60,14 @@ def print_final_code(code: str, language: str, filepath: str) -> None:
 
 
 def print_error(msg: str) -> None:
-    console.print(Panel(f"[red]{msg}[/red]", border_style="red", title="[red]Error[/red]", padding=(0, 1)))
+    console.print(
+        Panel(
+            f"[red]{msg}[/red]",
+            border_style="red",
+            title="[red]Error[/red]",
+            padding=(0, 1),
+        )
+    )
 
 
 def print_agent_message(text: str) -> None:

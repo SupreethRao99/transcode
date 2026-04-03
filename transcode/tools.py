@@ -41,7 +41,10 @@ def _run_in_docker(language: str, code: str, command: list[str]) -> tuple[str, s
     Returns (stdout, stderr).
     """
     if language not in _IMAGES:
-        return "", f"Error: unsupported language '{language}'. Supported: {', '.join(_IMAGES.keys())}"
+        return (
+            "",
+            f"Error: unsupported language '{language}'. Supported: {', '.join(_IMAGES.keys())}",
+        )
 
     image = _IMAGES[language]
 
@@ -54,12 +57,18 @@ def _run_in_docker(language: str, code: str, command: list[str]) -> tuple[str, s
         try:
             result = subprocess.run(
                 [
-                    "docker", "run", "--rm",
-                    "--network", "none",       # no network access for safety
-                    "-v", f"{tmpdir}:/work",
-                    "-w", "/work",
+                    "docker",
+                    "run",
+                    "--rm",
+                    "--network",
+                    "none",  # no network access for safety
+                    "-v",
+                    f"{tmpdir}:/work",
+                    "-w",
+                    "/work",
                     image,
-                ] + command,
+                ]
+                + command,
                 capture_output=True,
                 text=True,
                 timeout=60,
@@ -86,7 +95,11 @@ def _scaffold_rust(tmpdir: str, code: str) -> None:
     src.mkdir()
     (src / "main.rs").write_text(code)
     # Detect if code uses tokio (async) and add it as a dep
-    tokio_dep = '\ntokio = { version = "1", features = ["full"] }' if "tokio" in code or "#[tokio::main]" in code else ""
+    tokio_dep = (
+        '\ntokio = { version = "1", features = ["full"] }'
+        if "tokio" in code or "#[tokio::main]" in code
+        else ""
+    )
     (base / "Cargo.toml").write_text(
         f'[package]\nname = "transcode_tmp"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]{tokio_dep}\n'
     )
@@ -111,8 +124,7 @@ def lint(code: str, language: str) -> str:
         stdout, stderr = _run_in_docker(language, code, ["go", "vet", "./..."])
     elif language == "rust":
         stdout, stderr = _run_in_docker(
-            language, code,
-            ["cargo", "clippy", "--", "-D", "warnings"]
+            language, code, ["cargo", "clippy", "--", "-D", "warnings"]
         )
     else:
         return _unsupported_error("lint", language)

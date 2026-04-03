@@ -1,6 +1,6 @@
 import os
-import sys
 import subprocess
+import sys
 
 from dotenv import load_dotenv
 from rich.prompt import Prompt
@@ -16,14 +16,18 @@ def main() -> None:
 
     # Check for OPENAI_API_KEY
     if not os.getenv("OPENAI_API_KEY"):
-        display.print_error("OPENAI_API_KEY not found. Please set it in .env or environment.")
+        display.print_error(
+            "OPENAI_API_KEY not found. Please set it in .env or environment."
+        )
         sys.exit(1)
 
     # Check if Docker is running
     try:
         subprocess.run(["docker", "info"], capture_output=True, check=True)
     except (subprocess.CalledProcessError, FileNotFoundError):
-        display.print_error("Docker is not running or not installed. Please start Docker and try again.")
+        display.print_error(
+            "Docker is not running or not installed. Please start Docker and try again."
+        )
         sys.exit(1)
 
     # Print banner
