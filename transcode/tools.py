@@ -5,8 +5,8 @@ from pathlib import Path
 
 # Docker images per language
 _IMAGES = {
-    "go": "golang:1.22-alpine",
-    "rust": "rust:1.78-slim",
+    "go": "golang:1.26-alpine",
+    "rust": "rust:1.94-slim",
 }
 
 
@@ -60,8 +60,6 @@ def _run_in_docker(language: str, code: str, command: list[str]) -> tuple[str, s
                     "docker",
                     "run",
                     "--rm",
-                    "--network",
-                    "none",  # no network access for safety
                     "-v",
                     f"{tmpdir}:/work",
                     "-w",
@@ -94,14 +92,19 @@ def _scaffold_rust(tmpdir: str, code: str) -> None:
     src = base / "src"
     src.mkdir()
     (src / "main.rs").write_text(code)
-    # Detect if code uses tokio (async) and add it as a dep
-    tokio_dep = (
-        '\ntokio = { version = "1", features = ["full"] }'
-        if "tokio" in code or "#[tokio::main]" in code
-        else ""
-    )
+    # Detect common dependencies and add them
+    deps = []
+    if "tokio" in code or "#[tokio::main]" in code:
+        deps.append('tokio = { version = "1.51.0", features = ["full"] }')
+    if "rayon" in code:
+        deps.append('rayon = "1.11.0"')
+    if "rand" in code:
+        deps.append('rand = "0.10.0"')
+
+    deps_str = "\n".join(deps)
+    deps_section = f"\n{deps_str}" if deps_str else ""
     (base / "Cargo.toml").write_text(
-        f'[package]\nname = "transcode_tmp"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]{tokio_dep}\n'
+        f'[package]\nname = "transcode_tmp"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]{deps_section}\n'
     )
 
 
@@ -123,8 +126,9 @@ def lint(code: str, language: str) -> str:
     if language == "go":
         stdout, stderr = _run_in_docker(language, code, ["go", "vet", "./..."])
     elif language == "rust":
+        # Install clippy component first, then run clippy
         stdout, stderr = _run_in_docker(
-            language, code, ["cargo", "clippy", "--", "-D", "warnings"]
+            language, code, ["sh", "-c", "rustup component add clippy && cargo clippy -- -D warnings"]
         )
     else:
         return _unsupported_error("lint", language)

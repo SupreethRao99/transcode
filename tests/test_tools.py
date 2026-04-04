@@ -148,6 +148,49 @@ def test_run_code_failure_includes_stderr(mock_run):
     assert "panic" in result
 
 
+# --- scaffold functions ---
+
+def test_scaffold_rust_detects_rayon():
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmpdir:
+        code = "use rayon::prelude::*;\nfn main() {}"
+        tools._scaffold_rust(tmpdir, code)
+        cargo_toml = Path(tmpdir) / "Cargo.toml"
+        content = cargo_toml.read_text()
+        assert 'rayon = "1"' in content
+
+
+def test_scaffold_rust_detects_rand():
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmpdir:
+        code = "use rand::Rng;\nfn main() {}"
+        tools._scaffold_rust(tmpdir, code)
+        cargo_toml = Path(tmpdir) / "Cargo.toml"
+        content = cargo_toml.read_text()
+        assert 'rand = "0.8"' in content
+
+
+def test_scaffold_rust_detects_multiple_deps():
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmpdir:
+        code = "use rayon::prelude::*;\nuse rand::Rng;\nfn main() {}"
+        tools._scaffold_rust(tmpdir, code)
+        cargo_toml = Path(tmpdir) / "Cargo.toml"
+        content = cargo_toml.read_text()
+        assert 'rayon = "1"' in content
+        assert 'rand = "0.8"' in content
+
+
+def test_scaffold_rust_detects_tokio():
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmpdir:
+        code = "#[tokio::main]\nasync fn main() {}"
+        tools._scaffold_rust(tmpdir, code)
+        cargo_toml = Path(tmpdir) / "Cargo.toml"
+        content = cargo_toml.read_text()
+        assert 'tokio = { version = "1", features = ["full"] }' in content
+
+
 # --- tool registry ---
 
 def test_tool_registry_has_all_tools():
